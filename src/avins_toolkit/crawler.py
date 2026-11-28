@@ -7,13 +7,15 @@ from bs4 import BeautifulSoup
 from urllib.parse import urlsplit, urljoin, urldefrag
 import time
 import urllib.robotparser
+from avins_toolkit.storage import save_pdf, save_record
+from avins_toolkit.pdf import extract
 
 logger = logging.getLogger(__name__)
 
 
 class Crawler:
-    def __init__(self, config: CrawlerConfig = None):
-        self.config = config if config is not None else CrawlerConfig()
+    def __init__(self, config: CrawlerConfig):
+        self.config = config
         self.q = deque(self.config.seeds)
         self.visited = set()
         self.failures = {}
@@ -65,7 +67,7 @@ class Crawler:
             return None
         else:
             if "text/html" in r.headers.get("content-type", "").lower():
-                cleaned_html = html_cleaner(site, r.text, 100)
+                cleaned_html = html_cleaner(site, r.text, self.config.min_text_chars)
                 if not cleaned_html["text"] == "":
                     self.visited.add(site)
                 soup = BeautifulSoup(r.text, "html.parser")
@@ -75,12 +77,27 @@ class Crawler:
                         self.q.append(cleaned_link)
                         self.seen.add(cleaned_link)
                 if not cleaned_html["text"] == "":
-                    with open("src/extracted_data.txt", "a", encoding="utf-8") as file:
-                        file.write(
-                            site + "\n" + cleaned_html["title"] + "\n" + cleaned_html["text"] + "\n"
-                        )
+                    save_record(cleaned_html, self.config.output_directory)
                 else:
                     logger.debug(f"{site} did not contain sufficient data")
+            elif (
+                "pdf" in r.headers.get("content-type", "").lower()
+                or site[-3:] == ".pdf"
+                or r.content[:5] == b"%PDF-"
+            ):
+                if len(r.content) > self.config.max_pdf_size * 1024**2:
+                    logger.warning("File ommitted due to very large size")
+                    return
+                pathpdf = save_pdf(r.content, site, self.config.output_directory / "pdfs")
+                content = extract(str(pathpdf), self.config.min_text_chars)
+                if content["text"] == "":
+                    logger.warning("Cannot extract data")
+                    return
+                save_record(
+                    {"url": site, "title": content["title"], "text": content["text"]},
+                    self.config.output_directory,
+                )
+                self.visited.add(site)
             else:
                 logger.debug(f"{site} does not return pdf")
 

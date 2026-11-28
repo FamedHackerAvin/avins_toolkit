@@ -2,6 +2,7 @@ import logging
 
 from avins_toolkit.configs import CrawlerConfig
 from avins_toolkit.crawler import Crawler
+from pathlib import Path
 
 
 def main():
@@ -13,11 +14,11 @@ def main():
     logging.getLogger("avins_toolkit").setLevel(logging.DEBUG)
 
     config = CrawlerConfig(
-        seeds=["https://www.iist.ac.in/"],
+        seeds=["https://iist.ac.in/"],
         allowed_domains=["iist.ac.in"],
-        max_pages=5,
-        max_depth=2,
-        delay=1.5,
+        max_pages=1000,
+        max_depth=6,
+        delay=1.0,
     )
 
     crawler = Crawler(config)
