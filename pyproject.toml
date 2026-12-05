@@ -13,10 +13,10 @@ authors = [{ name = "Avin Prakash" }]
 dependencies = [
     "httpx",
     "beautifulsoup4",
+    "pymupdf",
 ]
 
 [project.optional-dependencies]
-pdf = ["pymupdf"]
 dev = ["pytest", "ruff"]
 
 [tool.pytest.ini_options]
