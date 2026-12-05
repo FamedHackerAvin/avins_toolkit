@@ -2,7 +2,7 @@ import logging
 
 from avins_toolkit.configs import CrawlerConfig
 from avins_toolkit.crawler import Crawler
-from pathlib import Path
+from avins_toolkit.cleaner import boilerplate_remover
 
 
 def main():
@@ -27,6 +27,9 @@ def main():
     print(f"visited: {len(crawler.visited)}")
     print(f"failures: {crawler.failures}")
     print(f"left in queue: {len(crawler.q)}")
+
+    boilerplate_remover(config.output_directory)
+    print("Cleaned records written to data/clean.")
 
 
 if __name__ == "__main__":
